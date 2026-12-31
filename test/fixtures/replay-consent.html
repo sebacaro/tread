@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8">
+  <title>Replay de consentimiento — regresión local</title>
+  <link rel="stylesheet" href="../../node_modules/rrweb/dist/style.css">
+  <style>body { font: 14px system-ui; } iframe { border: 1px solid #ccc; } pre { white-space: pre-wrap; }</style>
+  <h1>rrweb real: bloqueo y transición de consentimiento</h1>
+  <p>Solo fixtures locales. Las APIs se simulan; el recorder, los chunks gzip y el Replayer son reales.</p>
+  <p><button onclick="runBlockClassRepro().catch(error => document.getElementById('result').textContent = error.stack)">Comprobar blockClass</button> <button onclick="runReplayConsentRegression().catch(error => document.getElementById('result').textContent = error.stack)">Comprobar transición y privacidad</button></p>
+  <pre id="result">Listo. Ejecutar runBlockClassRepro() o runReplayConsentRegression().</pre>
+  <script src="../../node_modules/rrweb/dist/rrweb.umd.cjs"></script>
+  <script src="replay-consent.js"></script>
+</html>

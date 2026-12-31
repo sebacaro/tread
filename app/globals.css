@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+@keyframes tread-pulse {
+  0%, 100% { opacity: 0.35; transform: scale(1); }
+  50% { opacity: 0.65; transform: scale(1.1); }
+}
+
+.animate-tread-pulse {
+  animation: tread-pulse 4s ease-in-out infinite;
+}
+
+@media (width < 48rem) {
+  .mobile-table,
+  .mobile-table tbody,
+  .mobile-table tr {
+    display: block;
+  }
+
+  .mobile-table tr {
+    padding-block: 0.5rem;
+  }
+
+  .mobile-table td {
+    display: grid;
+    grid-template-columns: 5.75rem minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    overflow-wrap: anywhere;
+  }
+
+  .mobile-table td::before {
+    content: attr(data-label);
+    color: var(--color-slate-500);
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  .mobile-table td[data-label="Acciones"] {
+    display: block;
+  }
+
+  .mobile-table td[data-label="Acciones"]::before {
+    display: block;
+    margin-bottom: 0.5rem;
+  }
+
+  .mobile-table td:empty {
+    display: none;
+  }
+
+  .mobile-table :is(a, button, select) {
+    min-height: 2.75rem;
+  }
+}
+
+/* Reports are saved as PDF with the browser's print dialog. */
+@media print {
+  body { background: #fff; color: #171717; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

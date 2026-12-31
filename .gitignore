@@ -1,0 +1,29 @@
+# dependencies
+/node_modules
+
+# screenshots written by the browser tests
+/artifacts/
+
+# next.js
+/.next/
+next-env.d.ts
+
+# typescript
+*.tsbuildinfo
+
+# env files: only the template is committed
+.env*
+!.env.example
+!**/.env.example
+
+# vercel CLI project link
+.vercel
+
+# keys and local MCP client configuration, which can hold tokens
+*.pem
+.mcp.json
+**/.mcp.json
+
+# misc
+.DS_Store
+npm-debug.log*

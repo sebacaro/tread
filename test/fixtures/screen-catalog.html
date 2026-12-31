@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8">
+<div id="phone" data-screen="inicio"></div>
+<section hidden data-screen="detalle-pago"></section>
+<section style="display:none" data-screen="confirmacion"></section>
+<section data-screen="inicio"></section><section data-screen="&lt;script&gt;"></section>
+<button data-hotspot="menu-item"><span>Cafe</span></button>
+<button hidden data-hotspot="abrir-detalle">Detalle</button>
+<button data-hotspot="menu-item">Duplicado</button><button data-hotspot="../invalid">Inválido</button>
+<script>
+history.replaceState(null, '', '/SEARCH');
+window.catalogCalls = []; window.sessionCalls = 0;
+window.fetch = async (url, options) => {
+  if (options.method === 'GET') return Response.json({status:'active'});
+  if (url.endsWith('/api/ingest')) window.catalogCalls.push(JSON.parse(options.body));
+  else window.sessionCalls++;
+  return { ok: true, status: 202 };
+};
+</script>
+<script src="/tracker.js" data-project-id="fake" data-token="fake-only"></script>

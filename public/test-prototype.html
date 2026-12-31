@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Prueba manual del tracker</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 28px 20px; background: #eef1f4; color: #1e293b; font: 16px/1.5 system-ui, sans-serif; }
+      main { max-width: 1120px; margin: auto; }
+      h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.2; }
+      h2 { margin: 0 0 12px; font-size: 24px; line-height: 1.2; }
+      h3 { margin: 0 0 8px; font-size: 18px; }
+      p { margin: 0 0 20px; }
+      ol { padding-left: 22px; margin: 0 0 24px; }
+      code { font-size: 0.9em; }
+      .layout { display: grid; grid-template-columns: minmax(0, 390px) minmax(0, 1fr); gap: 28px; align-items: start; }
+      #phone { position: relative; width: 100%; height: 844px; overflow: hidden; border: 1px solid #cbd5e1; border-radius: 28px; background: #fff; }
+      .phone-header { display: flex; justify-content: space-between; padding: 24px; border-bottom: 1px solid #e2e8f0; font-size: 13px; }
+      .view { display: none; padding: 32px 24px; }
+      .view.is-on { display: block; }
+      .eyebrow { margin-bottom: 10px; color: #64748b; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+      button { display: block; width: 100%; margin: 12px 0; padding: 14px 18px; border: 1px solid #cbd5e1; border-radius: 10px; background: white; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+      button:hover { background: #f1f5f9; }
+      button:focus-visible, input:focus-visible { outline: 3px solid #60a5fa; outline-offset: 3px; }
+      .primary { border-color: #1d4ed8; background: #1d4ed8; color: white; }
+      .primary:hover { background: #1e40af; }
+      .hint { color: #64748b; font-size: 13px; }
+      .miss-zone { margin-top: 28px; padding: 28px 20px; border: 1px dashed #94a3b8; border-radius: 10px; background: #f8fafc; text-align: center; }
+      .miss-zone p { margin: 8px 0 0; color: #64748b; font-size: 13px; }
+      .stop-hand { position: absolute; right: 24px; bottom: 24px; left: 24px; width: auto; margin: 0; border-color: #fca5a5; color: #991b1b; background: #fff7f7; }
+      .lab-screen { position: absolute; inset: 0; z-index: 2; overflow-y: auto; padding: 44px 24px; background: #fff; }
+      .lab-screen[hidden] { display: none; }
+      #briefId { width: 100%; margin: 8px 0 16px; padding: 12px; border: 1px solid #94a3b8; border-radius: 8px; color: inherit; font: inherit; }
+      .debug-panel { min-width: 0; }
+      #debug-log { min-height: 300px; max-height: 780px; overflow: auto; margin: 0; padding: 20px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; color: #1e293b; font: 12px/1.6 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+      @media (max-width: 760px) { .layout { grid-template-columns: minmax(0, 390px); justify-content: center; } body { padding: 24px 12px; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Prueba manual del tracker</h1>
+      <ol>
+        <li>Marca el consentimiento que agrega el tracker y pulsa <strong>Comenzar (Start)</strong>.</li>
+        <li>Prueba el botón <strong>hit</strong>, el botón <strong>stray</strong> y la zona libre <strong>miss</strong>.</li>
+        <li>Pulsa <strong>Detener (Stop)</strong> para ver el lote pendiente. El umbral automático es de <strong>10 eventos</strong>.</li>
+        <li>Recarga la página para reiniciar la prueba.</li>
+      </ol>
+      <div class="layout">
+        <div id="phone" data-screen="home" data-kind="hub">
+          <header class="phone-header"><strong>Prototipo de prueba</strong><span>9:41</span></header>
+
+          <section class="view is-on" data-view="home" aria-labelledby="home-title">
+            <p class="eyebrow">Inicio</p>
+            <h2 id="home-title">Elige cómo continuar</h2>
+            <p>Los controles permiten probar tres tipos de interacción.</p>
+            <button class="primary" data-hotspot="cta-signup" data-go="checkout"><span>Registrarme · hit</span></button>
+            <p class="hint">Pulsa también el texto del botón para probar el elemento anidado.</p>
+            <button data-go="otra-pantalla">Explorar otra pantalla · stray</button>
+            <div class="miss-zone">
+              <strong>Zona libre · miss</strong>
+              <p>Pulsa en este espacio sin controles.</p>
+            </div>
+          </section>
+
+          <section class="view" data-view="checkout" aria-labelledby="checkout-title">
+            <p class="eyebrow">Registro</p>
+            <h2 id="checkout-title">Llegaste al registro</h2>
+            <p>El botón principal te trajo a esta pantalla.</p>
+            <button data-go="home">Volver al inicio</button>
+            <div class="miss-zone"><strong>Zona libre · miss</strong><p>También puedes pulsar aquí.</p></div>
+          </section>
+
+          <section class="view" data-view="otra-pantalla" aria-labelledby="other-title">
+            <p class="eyebrow">Explorar</p>
+            <h2 id="other-title">Otra pantalla</h2>
+            <p>Este destino se abre desde un control sin hotspot.</p>
+            <button data-go="home">Volver al inicio</button>
+            <div class="miss-zone"><strong>Zona libre · miss</strong><p>También puedes pulsar aquí.</p></div>
+          </section>
+
+          <button class="stop-hand" data-action="stop-session">Detener (Stop)</button>
+
+          <div id="brief" class="lab-screen">
+            <p class="eyebrow">Antes de empezar</p>
+            <h2>Prueba de interacción</h2>
+            <p>El tracker agregará aquí su control de consentimiento.</p>
+            <label for="briefId">Identificador del participante</label>
+            <input id="briefId" value="P01" autocomplete="off">
+            <button id="briefStart" class="primary">Comenzar (Start)</button>
+            <p class="hint">Start cierra esta pantalla incluso sin consentimiento. En ese caso, el tracker no debe iniciar la sesión.</p>
+          </div>
+        </div>
+
+        <aside class="debug-panel" aria-labelledby="debug-title">
+          <h3 id="debug-title">Solicitudes capturadas</h3>
+          <p class="hint">Simulación local: los payloads se muestran aquí y no se envían a la API.</p>
+          <pre id="debug-log" aria-live="polite">Todavía no se han capturado solicitudes.</pre>
+        </aside>
+      </div>
+    </main>
+
+    <script>
+      (() => {
+        const phone = document.getElementById("phone");
+        const views = Array.from(phone.querySelectorAll("section[data-view]"));
+        document.getElementById("briefStart").addEventListener("click", () => {
+          document.getElementById("brief").hidden = true;
+        });
+        phone.addEventListener("click", (event) => {
+          const button = event.target instanceof Element && event.target.closest("[data-go]");
+          if (!button || !views.some((view) => view.dataset.view === button.dataset.go)) return;
+          views.forEach((view) => view.classList.toggle("is-on", view.dataset.view === button.dataset.go));
+          phone.dataset.screen = button.dataset.go;
+        });
+
+        const log = document.getElementById("debug-log");
+        const requests = window.__trackerRequests = [];
+        const render = () => {
+          log.textContent = requests.map((entry, index) =>
+            `${index + 1}. ${entry.transport.toUpperCase()} ${entry.url}\n${entry.payload === undefined ? "Leyendo payload…" : JSON.stringify(entry.payload, null, 2)}`
+          ).join("\n\n");
+        };
+        const record = async (transport, url, body) => {
+          // Reserve the slot before reading a Blob so async reads retain request order.
+          const entry = { transport, url: String(url), payload: undefined };
+          requests.push(entry);
+          render();
+          try {
+            const raw = body && typeof body.text === "function" ? await body.text() : body;
+            entry.payload = raw == null || raw === "" ? null : JSON.parse(String(raw));
+          } catch (error) {
+            entry.payload = { error: `No se pudo leer el JSON: ${error.message}` };
+          }
+          render();
+        };
+        window.fetch = async (input, options = {}) => {
+          const url = input instanceof Request ? input.url : String(input);
+          const body = options.body !== undefined ? options.body : input instanceof Request ? input.clone() : null;
+          await record("fetch", url, body);
+          return new Response(JSON.stringify({ ok: true }), {
+            status: /\/sessions\/?(?:\?|$)/.test(url) ? 201 : 202,
+            headers: { "Content-Type": "application/json" }
+          });
+        };
+      })();
+    </script>
+    <script src="tracker.js" data-project-id="test" data-token="test-token" data-study-type="task" data-api-base="http://localhost:4000"></script>
+  </body>
+</html>

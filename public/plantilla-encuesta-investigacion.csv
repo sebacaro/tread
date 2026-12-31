@@ -1,0 +1,9 @@
+orden,tipo,titulo,descripcion,obligatoria,opciones,multiple,escala_min,escala_max,etiqueta_min,etiqueta_max,tipo_entrada,filas
+1,context,Antes de empezar,Lee esto y continúa.,no,,,,,,,,
+2,multiple_choice,¿Qué usas hoy?,Elige una.,si,App|Web|Otro,no,,,,,,
+3,opinion_scale,¿Qué tan fácil fue?,,si,,,1,5,Muy difícil,Muy fácil,,
+4,yes_no,¿Lo recomendarías?,,si,,,,,,,,
+5,open_question,¿Qué mejorarías?,,no,,,,,,,,
+6,simple_input,Tu correo,,no,,,,,,,email,
+7,matrix,Evalúa cada paso,,si,Malo|Regular|Bueno,,,,,,,Entrar|Pagar
+8,legal,Acepto participar,,si,,,,,,,,
