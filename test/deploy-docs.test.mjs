@@ -32,3 +32,23 @@ test('the docs say analytics are deleted only with the exact opt-out of the dry 
   const example = read('.env.example');
   assert.match(example, /exactly false[\s\S]*?ANALYTICS_RETENTION_DAYS=\nANALYTICS_RETENTION_DRY_RUN=\n/);
 });
+
+test('Vercel builds Tread as Next.js on a pinned Node major, and the docs cover the CLI path', () => {
+  const config = JSON.parse(read('vercel.json'));
+  // Without it, a project created by name gets the "Other" preset and every route answers 404.
+  assert.equal(config.framework, 'nextjs');
+  const pkg = JSON.parse(read('package.json'));
+  assert.match(pkg.engines.node, /^\d+\.x$/);
+  assert.equal(JSON.parse(read('package-lock.json')).packages[''].engines.node, pkg.engines.node);
+  const deploy = read('README.md').split('\n## Deploy\n')[1].split('\n## Scripts')[0];
+  for (const needed of [
+    'vercel integration add neon', 'vercel integration add upstash/upstash-kv', '| vercel env add AUTH_SECRET production',
+    'framework to `nextjs`', 'one free database per Vercel team', 'ignores the rest',
+    'Correo o contraseña incorrectos.', 'NEXT_PUBLIC_APP_URL',
+  ]) assert.ok(deploy.includes(needed), needed);
+  // The message the README quotes is the one the login form shows.
+  assert.ok(read('app/login/actions.ts').includes("'Correo o contraseña incorrectos.'"));
+  // Secrets go through stdin, never as an argument.
+  assert.doesNotMatch(deploy, /vercel env add [A-Z_]+ production [^\n]*\$\(/);
+  assert.equal(read('README.md').includes(`Install Node.js ${pkg.engines.node.split('.')[0]}`), true);
+});

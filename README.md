@@ -23,7 +23,7 @@ The button needs a Neon database. After the first deploy you run the migrations 
 
 This setup is for local development. For production, see [Deploy](#deploy).
 
-1. Install Node.js 22 LTS or newer and a local Postgres database.
+1. Install Node.js 24 and a local Postgres database. `package.json` pins `24.x`, so Vercel builds with the same major version.
 2. Copy the environment template and fill in the required values:
 
 ```sh
@@ -161,13 +161,13 @@ Retention, on any host:
 - Upgrading from a version before migration 0028: the deletion queue knows only the recordings that still have a chunk row or a queue entry. An object an older version failed to delete after removing its row is not found. Once, compare a listing of the recordings' Blob store (or object store) under `replay/` with `analytics.replay_chunks` and delete what no row names.
 - On your own host, call the route at least once a day from a scheduler, for example `curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://tread.example.com/api/cron/replay-retention`.
 
-On Vercel, import your copy of this repository as a new project, or use the button below. Set the required environment variables, `CRON_SECRET` included, before the first deploy, and run migrations against the unpooled database URL. `vercel.json` schedules the retention route every day at 05:00 UTC on the production deployment, and Vercel sends `CRON_SECRET` in that header.
+On Vercel, import your copy of this repository as a new project, or use the button or the CLI below. Set the required environment variables, `CRON_SECRET` included, before the first deploy, and run migrations against the unpooled database URL. `vercel.json` schedules the retention route every day at 05:00 UTC on the production deployment, and Vercel sends `CRON_SECRET` in that header.
 
 ### Deploy to Vercel
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fsebacaro%2Ftread&env=DATABASE_URL,DATABASE_URL_UNPOOLED,AUTH_SECRET,KV_REST_API_URL,KV_REST_API_TOKEN,CRON_SECRET&envDescription=Neon%20database%20URLs%20%28pooled%20and%20direct%29%2C%20an%20Auth.js%20secret%2C%20Upstash%20Redis%20credentials%20and%20a%20cron%20secret.%20After%20the%20first%20deploy%2C%20run%20the%20migrations%20and%20create-admin.&envLink=https%3A%2F%2Fgithub.com%2Fsebacaro%2Ftread%23deploy-to-vercel&project-name=tread&repository-name=tread)
 
-The button copies [github.com/sebacaro/tread](https://github.com/sebacaro/tread) to your Git account and creates a Vercel project from it. It asks for these variables. Enter their values in Vercel; never put them in a URL or a commit:
+The button copies [github.com/sebacaro/tread](https://github.com/sebacaro/tread) to your Git account as a new repository named `tread`, and creates a Vercel project from it. If that repository name is taken in your account, for example because you already have a fork, use the CLI path below instead. The button asks for these variables. Enter their values in Vercel; never put them in a URL or a commit:
 
 - `DATABASE_URL`: the pooled Neon connection string (its host contains `-pooler`).
 - `DATABASE_URL_UNPOOLED`: the direct Neon connection string, used by migrations.
@@ -175,9 +175,31 @@ The button copies [github.com/sebacaro/tread](https://github.com/sebacaro/tread)
 - `KV_REST_API_URL` and `KV_REST_API_TOKEN`: an Upstash Redis database. Production sign-in, public studies, reports, tracking and recordings need it.
 - `CRON_SECRET`: for example the output of `openssl rand -hex 32`.
 
-It requires a Neon database: a plain Postgres server does not work in production (see Database above). Create one in Neon or through the Vercel Marketplace before you fill in the variables.
+It requires a Neon database: a plain Postgres server does not work in production (see Database above). The button asks for its URLs, so create the database first, in the Neon console, and copy both connection strings from its connection details: pooled for `DATABASE_URL`, direct for `DATABASE_URL_UNPOOLED`.
 
-The deploy does not prepare the database. Afterwards, from a clone of your copy, run the migrations against the direct URL and create the first owner. `read -rs` takes each URL without showing it, so its password stays out of your shell history:
+#### From the command line
+
+Instead of the button, deploy a clone with the [Vercel CLI](https://vercel.com/docs/cli). The Marketplace integrations create the databases and set their variables in the project:
+
+```sh
+git clone https://github.com/sebacaro/tread.git && cd tread
+vercel project create tread
+vercel link --yes --project tread
+vercel integration add neon --no-env-pull         # sets DATABASE_URL and DATABASE_URL_UNPOOLED
+vercel integration add upstash/upstash-kv --no-env-pull   # sets KV_REST_API_URL and KV_REST_API_TOKEN
+openssl rand -base64 32 | tr -d '\n' | vercel env add AUTH_SECRET production
+openssl rand -hex 32 | tr -d '\n' | vercel env add CRON_SECRET production
+vercel deploy --prod
+```
+
+- `vercel env add` reads the value from stdin, so the secrets appear in no argument and no file. `--no-env-pull` keeps the database credentials out of a local `.env.local`. `vercel link` may still write one with a short-lived `VERCEL_OIDC_TOKEN`; git ignores it.
+- `vercel.json` sets the framework to `nextjs`. Without it, a project created by name gets the "Other" preset, the build succeeds and every route answers 404.
+- The Neon integration also sets about 25 other variables (`POSTGRES_*`, `PG*`, `NEON_*`, `AWS_*`). Tread reads only `DATABASE_URL` and `DATABASE_URL_UNPOOLED` and ignores the rest.
+- Upstash gives one free database per Vercel team. If yours is in use, `vercel integration add upstash/upstash-kv` asks for a paid plan in the browser. Instead, you can create a free database at upstash.com and set its REST URL and token as `KV_REST_API_URL` and `KV_REST_API_TOKEN` (Upstash names them `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`; Tread reads only the `KV_` names).
+
+#### After the first deploy
+
+The deploy does not prepare the database. Afterwards, from a clone, run the migrations against the direct URL and create the first owner. With the Marketplace integration, copy both URLs from the database's page under Storage in the Vercel dashboard, or from the Neon console. `read -rs` takes each URL without showing it, so its password stays out of your shell history:
 
 ```sh
 npm ci
@@ -189,7 +211,12 @@ npm run create-admin -- owner@example.com owner
 
 Variables set in the shell take precedence over `.env.local`. Until the migrations run, the app cannot sign anyone in.
 
-Then set `NEXT_PUBLIC_APP_URL` in the Vercel project to the origin participants will open, for example `https://<project>.vercel.app` or your own domain, and deploy again. It is fixed at build time: until that new deploy, the tracker snippet and the participant links point at `http://localhost:3000` and work for nobody. It is not in the button's list, because the origin is not known before the first deploy. Optional settings, such as screenshots in Blob (`BLOB_READ_WRITE_TOKEN`), object storage, Google sign-in and two-step verification, are listed in `.env.example`.
+- `create-admin` asks for the password on a terminal, hidden, and accepts it from nowhere else, so this step cannot run unattended.
+- Against Neon, `db:migrate` and `create-admin` may print a `pg-connection-string` security warning about `sslmode=require`. It says that mode is checked as `verify-full`, which is stricter; nothing needs changing.
+
+Then set `NEXT_PUBLIC_APP_URL` in the Vercel project to the origin participants will open, for example `https://<project>.vercel.app` or your own domain, and deploy again (`printf '%s' https://<project>.vercel.app | vercel env add NEXT_PUBLIC_APP_URL production`, then `vercel deploy --prod`). It is fixed at build time: until that new deploy, the tracker snippet and the participant links point at `http://localhost:3000` and work for nobody. It is not in the button's list, because the origin is not known before the first deploy. Optional settings, such as screenshots in Blob (`BLOB_READ_WRITE_TOKEN`), object storage, Google sign-in and two-step verification, are listed in `.env.example`.
+
+If the owner's correct password gets "Correo o contraseña incorrectos." on a new deploy, check `KV_REST_API_URL` and `KV_REST_API_TOKEN` first. Without Redis, production refuses every password sign-in with that same message, and only the function logs say why (`[Upstash Redis] The 'url' property is missing`).
 
 ## Scripts
 
