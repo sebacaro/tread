@@ -1,5 +1,5 @@
 // Attempt budgets for second-factor codes, at login and in the account settings. Fail closed:
-// a Redis error or an Upstash timeout (which it reports as success) counts as "no".
+// a database error or a timeout counts as "no".
 import { mfaIpRatelimit, mfaUserRatelimit } from '@/lib/ratelimit';
 export { clientIp } from '@/lib/client-ip';
 

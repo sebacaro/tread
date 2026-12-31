@@ -164,11 +164,11 @@ test('code checks in settings spend the same per-account and per-address budgets
   assert.equal(s.limit('ratelimit:mfa-ip').attempts.get('203.0.113.5').length, 5);
 });
 
-test('with Redis down the settings refuse codes too (fail closed)', async (t) => {
+test('with the limiter failing the settings refuse codes too (fail closed)', async (t) => {
   const { s, actions, form, go } = await settings(t);
   const { secret } = await s.enroll();
   s.advance(60_000);
-  s.limit('ratelimit:mfa-user').limit = async () => { throw new Error('Redis unavailable'); };
+  s.limit('ratelimit:mfa-user').limit = async () => { throw new Error('database unavailable'); };
   assert.equal(await go(actions.disableMfaAction(form({ code: s.codeAt(secret) }))), '/admin/security?error=code');
   assert.ok(s.store.rows.has(ADMIN.id));
 });

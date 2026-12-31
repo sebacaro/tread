@@ -87,15 +87,19 @@ test('authenticated cron runs analytics retention alongside replay retention', a
     '@/lib/replay': { purgeExpiredReplays: async () => ({ purged: 0, failed: 0 }) },
     '@/lib/analytics-retention': { purgeExpiredAnalytics: async () => { called = true; return { events: 1, cells: 2 }; } },
     '@/lib/storage-retry': { retryStorageDeletions: async () => ({ attempted: storageFailed ? 1 : 0, failed: storageFailed ? 1 : 0, remaining: storageFailed + left }) },
+    '@/lib/rate-limit-store': { purgeExpiredRateLimits: async () => { if (limitsFail) throw new Error('db down'); return { deleted: 3, remaining: limitsLeft }; } },
   }, { process: { env: { CRON_SECRET: 'local' } } });
   let storageFailed = false;
   let left = 0;
+  let limitsFail = false;
+  let limitsLeft = false;
   const response = await api.GET(new Request('http://local', { headers: { Authorization: 'Bearer local' } }));
   assert.equal(response.status, 200);
   assert.equal(called, true);
   const body = await response.json();
   assert.deepEqual(body.analytics, { events: 1, cells: 2 });
   assert.deepEqual(body.storage, { attempted: 0, failed: 0, remaining: 0 });
+  assert.deepEqual(body.rateLimits, { deleted: 3, remaining: false });
   // A stored image the store still refuses to delete makes the run report a failure.
   storageFailed = true;
   assert.equal((await api.GET(new Request('http://local', { headers: { Authorization: 'Bearer local' } }))).status, 500);
@@ -103,6 +107,15 @@ test('authenticated cron runs analytics retention alongside replay retention', a
   storageFailed = false;
   left = 1;
   assert.equal((await api.GET(new Request('http://local', { headers: { Authorization: 'Bearer local' } }))).status, 500);
+  // Expired rate limit rows left over, or a purge that failed, report a failure too.
+  left = 0;
+  limitsLeft = true;
+  assert.equal((await api.GET(new Request('http://local', { headers: { Authorization: 'Bearer local' } }))).status, 500);
+  limitsLeft = false;
+  limitsFail = true;
+  const failed = await api.GET(new Request('http://local', { headers: { Authorization: 'Bearer local' } }));
+  assert.equal(failed.status, 500);
+  assert.deepEqual((await failed.json()).rateLimits, { deleted: 0, remaining: true, failed: true });
 });
 
 test('exhausted replay diagnostic quota drops only diagnostics from a mixed click flush', async () => {

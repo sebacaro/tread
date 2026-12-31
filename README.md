@@ -4,18 +4,17 @@ Open-source, self-hosted UX research & user testing platform.
 
 Tread lets a team publish prototype tests and research studies, collect participant responses, and review clicks, recordings, and shared reports on infrastructure they run themselves.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fsebacaro%2Ftread&env=DATABASE_URL,DATABASE_URL_UNPOOLED,AUTH_SECRET,KV_REST_API_URL,KV_REST_API_TOKEN,CRON_SECRET&envDescription=Neon%20database%20URLs%20%28pooled%20and%20direct%29%2C%20an%20Auth.js%20secret%2C%20Upstash%20Redis%20credentials%20and%20a%20cron%20secret.%20After%20the%20first%20deploy%2C%20run%20the%20migrations%20and%20create-admin.&envLink=https%3A%2F%2Fgithub.com%2Fsebacaro%2Ftread%23deploy-to-vercel&project-name=tread&repository-name=tread)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fsebacaro%2Ftread&env=DATABASE_URL,DATABASE_URL_UNPOOLED,AUTH_SECRET,CRON_SECRET&envDescription=Neon%20database%20URLs%20%28pooled%20and%20direct%29%2C%20an%20Auth.js%20secret%20and%20a%20cron%20secret.%20After%20the%20first%20deploy%2C%20run%20the%20migrations%20and%20create-admin.&envLink=https%3A%2F%2Fgithub.com%2Fsebacaro%2Ftread%23deploy-to-vercel&project-name=tread&repository-name=tread)
 
-The button needs a Neon database. After the first deploy you run the migrations and `create-admin` yourself, set `NEXT_PUBLIC_APP_URL` and deploy again. See [Deploy to Vercel](#deploy-to-vercel).
+The button needs a Neon database. After the first deploy you run the migrations and `create-admin` yourself, set `NEXT_PUBLIC_APP_URL` and deploy again. When you update Tread, run the migrations before you deploy the new version: until they run, its rate limits refuse every request. See [Deploy to Vercel](#deploy-to-vercel).
 
 ## Stack
 
 - Next.js and React
 - Neon Postgres, reached through Neon's serverless driver over HTTPS. Local development can use a plain Postgres through a loopback-only bridge (see below).
 - Auth.js with email and password, and optional Google sign-in
-- Upstash Redis for password sign-in, public studies and reports in production. Set both `KV_REST_API_URL` and `KV_REST_API_TOKEN` before running `npm start`. In local development, password sign-in and public survey reads can run without Redis. Recording tracker sessions, ingesting events and replay uploads require Redis in every environment. A configured limiter denies requests on provider errors and timeouts.
+- Rate limits for sign-in, two-step codes, public studies, reports, the tracker and recordings, kept in the same Postgres database (migration 0032). They apply in every environment, local development included, and fail closed: a database error or a wait over three seconds refuses the request. A request refused that way may still count, and the first one after the database wakes from idle can be refused. Keys are HMACs, under a key derived from `AUTH_SECRET` (or the legacy `NEXTAUTH_SECRET`), of addresses, emails and ids, so no identifier is stored in clear; changing that secret resets every budget. Each new counter row removes a few expired ones, and the daily cron clears the rest.
 - Enrolling an account in two-step verification turns off Google sign-in for it: from then on it signs in with email, password and code (or a recovery code) only. An account added on the accounts page has no password; give it one with `npm run create-admin` before it enrolls. The security page says so. See [docs/owner-mfa.md](docs/owner-mfa.md).
-- Two-step verification (MFA) always needs Redis, in development too. Its code limits fail closed: without Redis every code is refused, so an enrolled account cannot finish signing in. Configure Redis before anyone enrolls or `MFA_REQUIRED_FOR_OWNER` is set.
 - Session recordings and research images in Postgres by default
 - A private Vercel Blob store for project screenshots, or an optional external object store for recordings, screenshots and images. Its HTTP protocol is in [docs/object-storage.md](docs/object-storage.md).
 
@@ -150,7 +149,8 @@ Database, on any host:
 On your own host:
 
 - Set `AUTH_URL` to the public origin, for example `https://tread.example.com`. Without it, or `AUTH_TRUST_HOST=true`, Auth.js refuses sign-in requests outside a platform it recognizes.
-- Run Tread behind a reverse proxy that terminates HTTPS and appends the client address to `X-Forwarded-For`. Rate limits use the last entry of that header. Without a proxy, a client can choose its own address and evade the per-address limits.
+- Run Tread behind a reverse proxy that terminates HTTPS and appends the client address to `X-Forwarded-For`, and set `TRUST_PROXY=true`. Rate limits then use the last entry of that header, with IPv6 addresses counted by /64. Without `TRUST_PROXY=true` (and outside Vercel, which sets the header itself) the header is ignored, because Next.js passes on whatever a client sent: every visitor then shares one per-address budget, so sign-in and the tracker soon answer 429. Never set it without such a proxy, or a client can pick a new address for every request.
+- In production Tread logs one warning per process when it ignores the header and every visitor shares that budget. On Vercel it trusts the header through the `VERCEL=1` system variable, so keep the project setting that exposes system environment variables turned on (it is on by default).
 
 Retention, on any host:
 
@@ -165,28 +165,26 @@ On Vercel, import your copy of this repository as a new project, or use the butt
 
 ### Deploy to Vercel
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fsebacaro%2Ftread&env=DATABASE_URL,DATABASE_URL_UNPOOLED,AUTH_SECRET,KV_REST_API_URL,KV_REST_API_TOKEN,CRON_SECRET&envDescription=Neon%20database%20URLs%20%28pooled%20and%20direct%29%2C%20an%20Auth.js%20secret%2C%20Upstash%20Redis%20credentials%20and%20a%20cron%20secret.%20After%20the%20first%20deploy%2C%20run%20the%20migrations%20and%20create-admin.&envLink=https%3A%2F%2Fgithub.com%2Fsebacaro%2Ftread%23deploy-to-vercel&project-name=tread&repository-name=tread)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fsebacaro%2Ftread&env=DATABASE_URL,DATABASE_URL_UNPOOLED,AUTH_SECRET,CRON_SECRET&envDescription=Neon%20database%20URLs%20%28pooled%20and%20direct%29%2C%20an%20Auth.js%20secret%20and%20a%20cron%20secret.%20After%20the%20first%20deploy%2C%20run%20the%20migrations%20and%20create-admin.&envLink=https%3A%2F%2Fgithub.com%2Fsebacaro%2Ftread%23deploy-to-vercel&project-name=tread&repository-name=tread)
 
 The button copies [github.com/sebacaro/tread](https://github.com/sebacaro/tread) to your Git account as a new repository named `tread`, and creates a Vercel project from it. If that repository name is taken in your account, for example because you already have a fork, use the CLI path below instead. The button asks for these variables. Enter their values in Vercel; never put them in a URL or a commit:
 
 - `DATABASE_URL`: the pooled Neon connection string (its host contains `-pooler`).
 - `DATABASE_URL_UNPOOLED`: the direct Neon connection string, used by migrations.
 - `AUTH_SECRET`: for example the output of `openssl rand -base64 32`.
-- `KV_REST_API_URL` and `KV_REST_API_TOKEN`: an Upstash Redis database. Production sign-in, public studies, reports, tracking and recordings need it.
 - `CRON_SECRET`: for example the output of `openssl rand -hex 32`.
 
 It requires a Neon database: a plain Postgres server does not work in production (see Database above). The button asks for its URLs, so create the database first, in the Neon console, and copy both connection strings from its connection details: pooled for `DATABASE_URL`, direct for `DATABASE_URL_UNPOOLED`.
 
 #### From the command line
 
-Instead of the button, deploy a clone with the [Vercel CLI](https://vercel.com/docs/cli). The Marketplace integrations create the databases and set their variables in the project:
+Instead of the button, deploy a clone with the [Vercel CLI](https://vercel.com/docs/cli). The Marketplace integration creates the database and sets its variables in the project:
 
 ```sh
 git clone https://github.com/sebacaro/tread.git && cd tread
 vercel project create tread
 vercel link --yes --project tread
-vercel integration add neon --no-env-pull         # sets DATABASE_URL and DATABASE_URL_UNPOOLED
-vercel integration add upstash/upstash-kv --no-env-pull   # sets KV_REST_API_URL and KV_REST_API_TOKEN
+vercel integration add neon --no-env-pull   # sets DATABASE_URL and DATABASE_URL_UNPOOLED
 openssl rand -base64 32 | tr -d '\n' | vercel env add AUTH_SECRET production
 openssl rand -hex 32 | tr -d '\n' | vercel env add CRON_SECRET production
 vercel deploy --prod
@@ -195,7 +193,6 @@ vercel deploy --prod
 - `vercel env add` reads the value from stdin, so the secrets appear in no argument and no file. `--no-env-pull` keeps the database credentials out of a local `.env.local`. `vercel link` may still write one with a short-lived `VERCEL_OIDC_TOKEN`; git ignores it.
 - `vercel.json` sets the framework to `nextjs`. Without it, a project created by name gets the "Other" preset, the build succeeds and every route answers 404.
 - The Neon integration also sets about 25 other variables (`POSTGRES_*`, `PG*`, `NEON_*`, `AWS_*`). Tread reads only `DATABASE_URL` and `DATABASE_URL_UNPOOLED` and ignores the rest.
-- Upstash gives one free database per Vercel team. If yours is in use, `vercel integration add upstash/upstash-kv` asks for a paid plan in the browser. Instead, you can create a free database at upstash.com and set its REST URL and token as `KV_REST_API_URL` and `KV_REST_API_TOKEN` (Upstash names them `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`; Tread reads only the `KV_` names).
 
 #### After the first deploy
 
@@ -216,7 +213,7 @@ Variables set in the shell take precedence over `.env.local`. Until the migratio
 
 Then set `NEXT_PUBLIC_APP_URL` in the Vercel project to the origin participants will open, for example `https://<project>.vercel.app` or your own domain, and deploy again (`printf '%s' https://<project>.vercel.app | vercel env add NEXT_PUBLIC_APP_URL production`, then `vercel deploy --prod`). It is fixed at build time: until that new deploy, the tracker snippet and the participant links point at `http://localhost:3000` and work for nobody. It is not in the button's list, because the origin is not known before the first deploy. Optional settings, such as screenshots in Blob (`BLOB_READ_WRITE_TOKEN`), object storage, Google sign-in and two-step verification, are listed in `.env.example`.
 
-If the owner's correct password gets "Correo o contraseña incorrectos." on a new deploy, check `KV_REST_API_URL` and `KV_REST_API_TOKEN` first. Without Redis, production refuses every password sign-in with that same message, and only the function logs say why (`[Upstash Redis] The 'url' property is missing`).
+If the owner's correct password gets "Correo o contraseña incorrectos." on a new deploy, check that the migrations ran, 0032 included. Without the rate limit table, production refuses every password sign-in with that same message, and only the function logs show the database error.
 
 ## Scripts
 
@@ -235,7 +232,7 @@ The scripts that write to a database (`db:migrate`, `create-admin`, `db:seed:dem
 
 Tests that create, wipe or drop databases run only when `RESEARCH_TEST_PG_URL` (any local server) or `SECURITY_TEST_DATABASE_URL` (a database named `security_disposable`) is set. Both must point at a Postgres on this machine and have no query string at all. The HTTP bridge tests require an explicit user and password in RESEARCH_TEST_PG_URL.
 
-`scripts/load-survey.mjs` loads a local app with test participants. Before the first one, it writes a probe study to its `DATABASE_URL` and requires the running app to serve it; an app on any other database is refused. The probe is deleted afterwards.
+`scripts/load-survey.mjs` loads a local app with test participants. Before the first one, it writes a probe study to its `DATABASE_URL` and requires the running app to serve it; an app on any other database is refused. The probe is deleted afterwards. The app applies its rate limits in development too: participants from one address share the 100 requests per minute of the public routes, and the sessions and answers of one study share 3,000 per minute, so a large run gets 429 answers, which it counts as errors.
 
 ## Author
 

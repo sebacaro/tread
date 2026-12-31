@@ -667,7 +667,7 @@ test('the guest preview reads the study under the same per-address limit as the 
       '@/lib/research/service': { getLiveStudy: async () => { read++; return { study }; } },
       '@/lib/ratelimit': new Proxy({}, { get: (_, name) => ({ limit: async (key) => { keys.push([name, key]); return { success: allowed }; } }) }),
       'next/headers': { headers: async () => new Headers({ 'x-forwarded-for': '203.0.113.7' }), cookies: async () => ({ get: () => undefined }) },
-    });
+    }, { TRUST_PROXY: 'true' });
     const element = await api.default({ params: Promise.resolve({ slug: demo.DEMO_NORTHWIND_SLUG }), searchParams: Promise.resolve({}) });
     assert.deepEqual(keys, [['researchRatelimit', '203.0.113.7']], 'the same limiter and key as limitPublic on the endpoint');
     assert.equal(read, allowed ? 1 : 0, 'over the limit, the study is not read');

@@ -62,7 +62,7 @@ export function setup({ admin = { ...ADMIN }, env = {}, failure, timeout, bcrypt
     static slidingWindow(count, window) { return { count, window }; }
     constructor(config) { this.config = config; this.attempts = new Map(); limits.push(this); }
     async limit(key) {
-      if (failure === this.config.prefix) throw new Error('Redis unavailable');
+      if (failure === this.config.prefix) throw new Error('database unavailable');
       if (timeout === this.config.prefix) return { success: true, reason: 'timeout' };
       const { count, window } = this.config.limiter;
       const milliseconds = Number(window.split(' ')[0]) * 60_000;
@@ -73,7 +73,7 @@ export function setup({ admin = { ...ADMIN }, env = {}, failure, timeout, bcrypt
       return { success };
     }
   }
-  const ratelimits = loadTs('../lib/ratelimit.ts', { '@upstash/ratelimit': { Ratelimit }, '@upstash/redis': { Redis: class {} } });
+  const ratelimits = loadTs('../lib/ratelimit.ts', { '@/lib/rate-limit-store': { SlidingWindowRatelimit: Ratelimit } });
   const store = memoryStore(clock);
   const globals = { process: { env: { AUTH_SECRET: 'test-auth-secret-never-used-outside-tests', MFA_ENCRYPTION_KEY: KEY, ...env } } };
   const stubs = {

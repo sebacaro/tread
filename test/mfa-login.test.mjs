@@ -185,14 +185,14 @@ test('10 attempts per address in 10 minutes; forged tokens cost the sender, not 
   assert.equal(s.limit('ratelimit:mfa-ip').attempts.get('203.0.113.7').length, 1, 'the window slid');
 });
 
-test('the limiters are configured as documented and wait at most three seconds for Redis', async (t) => {
+test('the limiters are configured as documented and wait at most three seconds for the database', async (t) => {
   const s = setup({}, t);
   const ip = s.limit('ratelimit:mfa-ip').config, user = s.limit('ratelimit:mfa-user').config;
   assert.deepEqual([ip.limiter.count, ip.limiter.window, ip.timeout], [10, '10 m', 3000]);
   assert.deepEqual([user.limiter.count, user.limiter.window, user.timeout], [5, '15 m', 3000]);
 });
 
-test('Redis errors and Upstash fail-open timeouts refuse the code without touching the database', async (t) => {
+test('limiter errors and timeouts refuse the code without reading the factor', async (t) => {
   for (const prefix of ['ratelimit:mfa-ip', 'ratelimit:mfa-user']) {
     for (const mode of ['failure', 'timeout']) {
       const { s, secret } = await enrolled(t, { [mode]: prefix });

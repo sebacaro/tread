@@ -2,6 +2,7 @@
 
 - Estado: aceptado
 - Fuente: decisión de producto, [docs/replay-admission.md](../replay-admission.md)
+- Actualización: desde el [ADR 0008](0008-limites-en-postgres.md) los límites viven en Postgres, con fallo cerrado tras 3 s en vez de 1 s de Redis.
 
 ## Contexto
 

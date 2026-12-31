@@ -1,16 +1,17 @@
 // The only state between "password accepted" and "code accepted": a short signed token. It is not
 // a session and grants nothing by itself; the second step still needs a valid code.
 import { createHash, createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'node:crypto';
+import { authSecret } from '@/lib/auth-secret';
 import { MfaConfigError } from '@/lib/mfa/crypto';
 
 export const CHALLENGE_TTL_SECONDS = 5 * 60;
 const VERSION = 'v1';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-// Derived from AUTH_SECRET with its own label, so the key never signs anything else and a token
+// Derived from AUTH_SECRET (or the legacy NEXTAUTH_SECRET, as Auth.js reads it) with its own label, so the key never signs anything else and a token
 // cannot be confused with an Auth.js cookie.
 function signingKey(env: Record<string, string | undefined>): Buffer {
-  const secret = env.AUTH_SECRET;
+  const secret = authSecret(env);
   if (!secret) throw new MfaConfigError('AUTH_SECRET is not set');
   return Buffer.from(hkdfSync('sha256', secret, 'tread-mfa-challenge', VERSION, 32));
 }

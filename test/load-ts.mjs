@@ -41,7 +41,12 @@ export function loadTs(path, stubs = {}, globals = {}) {
       if (name === '@/components/brand-mark') return loadTs('../components/brand-mark.tsx', stubs, globals);
       // The real permission checks, over whatever '@/auth' the caller stubbed.
       if (/^@\/lib\/(ingest-schema|ingest-budget|analytics-retention)$/.test(name)) return loadTs(`../lib/${name.split('/').at(-1)}.ts`, stubs, globals);
-      if (name === '@/lib/client-ip' || name === '@/lib/google-auth' || name === '@/lib/demo') return loadTs(`../lib/${name.slice(6)}.ts`, stubs, globals);
+      // Route tests model a deployment behind a trusted proxy, unless they set TRUST_PROXY themselves.
+      if (name === '@/lib/client-ip') {
+        const env = globals.process?.env ?? {};
+        return loadTs('../lib/client-ip.ts', stubs, { ...globals, process: { ...globals.process, env: 'TRUST_PROXY' in env ? env : { ...env, TRUST_PROXY: 'true' } } });
+      }
+      if (name === '@/lib/google-auth' || name === '@/lib/demo' || name === '@/lib/auth-secret') return loadTs(`../lib/${name.slice(6)}.ts`, stubs, globals);
       // The real guest refusal over the caller's '@/auth'; a test that stubs no sign-in has no guest.
       if (name === '@/lib/guest-request') {
         return Object.hasOwn(stubs, '@/auth') ? loadTs('../lib/guest-request.ts', stubs, globals) : { fromGuest: async () => false, refuseGuest: async () => null };

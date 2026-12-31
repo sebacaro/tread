@@ -74,7 +74,7 @@ test('replay ingest rejects malformed sequence and oversized bodies before stora
 });
 
 test('cron is closed when CRON_SECRET is missing or Authorization is wrong', async () => {
-  const api = loadTs('../app/api/cron/replay-retention/route.ts', { '@/lib/analytics-retention': { purgeExpiredAnalytics: () => { throw new Error('purge reached'); } }, '@/lib/replay': { purgeExpiredReplays: () => { throw new Error('purge reached'); } }, '@/lib/storage-retry': { retryStorageDeletions: () => { throw new Error('purge reached'); } } });
+  const api = loadTs('../app/api/cron/replay-retention/route.ts', { '@/lib/analytics-retention': { purgeExpiredAnalytics: () => { throw new Error('purge reached'); } }, '@/lib/replay': { purgeExpiredReplays: () => { throw new Error('purge reached'); } }, '@/lib/storage-retry': { retryStorageDeletions: () => { throw new Error('purge reached'); } }, '@/lib/rate-limit-store': { purgeExpiredRateLimits: () => { throw new Error('purge reached'); } } });
   assert.equal((await api.GET(new Request('https://dashboard.example/api/cron/replay-retention'))).status, 401);
   assert.equal((await api.GET(new Request('https://dashboard.example/api/cron/replay-retention', { headers: { Authorization: 'Bearer undefined' } }))).status, 401);
 });

@@ -1,6 +1,7 @@
 import { sessionMutation, type SessionAuthorization } from '@/lib/replay-invitations';
 import { prototypeUrl } from '@/lib/prototype-url';
 import { randomUUID } from 'node:crypto';
+import { authSecret } from '@/lib/auth-secret';
 import { sql, eq, and } from 'drizzle-orm';
 import { SignJWT, jwtVerify } from 'jose';
 import { db } from '@/lib/db';
@@ -59,7 +60,7 @@ export async function applySessionStudyCommand(projectId:string,sessionId:string
  }
  return actor.kind==='moderator'?next:publicStudyProgress(next);
 }
-function moderatorSecret(){const value=process.env.AUTH_SECRET??process.env.NEXTAUTH_SECRET;if(!value)throw new StudyError('moderation_unavailable',503);return new TextEncoder().encode(value);}
+function moderatorSecret(){const value=authSecret();if(!value)throw new StudyError('moderation_unavailable',503);return new TextEncoder().encode(value);}
 export async function verifyModeratorToken(token:string,projectId:string,sessionId:string):Promise<Actor>{
  try{
   const {payload}=await jwtVerify(token,moderatorSecret(),{audience:'tread-moderator',issuer:'tread',algorithms:['HS256']});

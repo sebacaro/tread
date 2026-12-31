@@ -9,7 +9,7 @@ import { claimChallenge } from '@/lib/mfa/store';
 
 /**
  * Every failure (bad, forged or expired token, wrong or replayed code, limits, disabled account,
- * a Redis or database error) is the same null, so nothing tells an attacker which check stopped them.
+ * a rate limit or database error) is the same null, so nothing tells an attacker which check stopped them.
  *
  * A correct code also claims the challenge's jti, so a token opens at most one session.
  *

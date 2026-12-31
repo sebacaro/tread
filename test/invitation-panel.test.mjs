@@ -101,8 +101,8 @@ test('limiter exceptions become server errors and fail-open timeouts reject befo
   }
 });
 
-test('a plain copy with invitations off needs no Redis, and local development without Redis skips the campaign limits',async()=>{
-  const outage={limit:async()=>{throw new Error('Redis is not configured');}};
+test('a plain copy with invitations off needs no limiter, and every environment applies the campaign limits',async()=>{
+  const outage={limit:async()=>{throw new Error('limiter unavailable');}};
   const post=(api,action)=>api.POST(new Request('https://app.test/api/projects/project/participant-links',{method:'POST',headers:{Origin:'https://app.test'},body:JSON.stringify({action})}),{params:Promise.resolve({id:'project'})});
   const stubs={
     'next/server':{NextResponse:{json:(...args)=>Response.json(...args)}},
@@ -112,21 +112,22 @@ test('a plain copy with invitations off needs no Redis, and local development wi
     '@/lib/replay-invitations':{manageInvitation:async()=>({id:crypto.randomUUID(),projectId:'project',keyVersion:'1',createdAt:new Date(),expiresAt:new Date(Date.now()+60000)}),invitationDiagnostics:async()=>[]},
     '@/lib/ratelimit':{invitationUserRatelimit:outage,invitationProjectRatelimit:outage},
   };
-  // Production, invitations off (the default), Redis down: the copy still works, as GET does.
+  // Invitations off (the default), limiter down: the copy still works, as GET does.
   for(const env of [{NODE_ENV:'production'},{NODE_ENV:'development'}]){
     const api=loadTs('../app/api/projects/[id]/participant-links/route.ts',stubs,{process:{env}});
     const copied=await post(api,'copy');
     assert.equal(copied.status,200);
     assert.deepEqual(await copied.json(),{url:'https://app.test/share/demo?pt=public&ref=participante',campaign:null,reasons:[]});
   }
-  // Invitations on: production still needs the limits (a Redis error is a server error)...
+  // Invitations on: every environment, development included, needs the limits (a limiter error is a server error).
   const on={REPLAY_INVITATION_MODE:'observe',INVITATION_SIGNING_KEY:'k'.repeat(32)};
-  const production=loadTs('../app/api/projects/[id]/participant-links/route.ts',stubs,{process:{env:{...on,NODE_ENV:'production'}}});
-  for(const action of ['copy','renew'])await assert.rejects(post(production,action),/Redis is not configured/);
-  // ...while npm run dev without Redis skips them, as it does for every limit except MFA.
-  const dev=loadTs('../app/api/projects/[id]/participant-links/route.ts',stubs,{process:{env:{...on,NODE_ENV:'development'}}});
+  for(const NODE_ENV of ['production','development']){
+    const api=loadTs('../app/api/projects/[id]/participant-links/route.ts',stubs,{process:{env:{...on,NODE_ENV}}});
+    for(const action of ['copy','renew'])await assert.rejects(post(api,action),/limiter unavailable/,NODE_ENV);
+  }
+  // With budget left, a renewal goes through.
+  const open={limit:async()=>({success:true,reset:Date.now()+60000})};
+  const dev=loadTs('../app/api/projects/[id]/participant-links/route.ts',{...stubs,'@/lib/ratelimit':{invitationUserRatelimit:open,invitationProjectRatelimit:open}},{process:{env:{...on,NODE_ENV:'development'}}});
   const renewed=await post(dev,'renew');
   assert.equal(renewed.status,200); assert.match((await renewed.json()).url,/&invite=/);
-  const kv=loadTs('../app/api/projects/[id]/participant-links/route.ts',stubs,{process:{env:{...on,NODE_ENV:'development',KV_REST_API_URL:'https://kv.example.invalid'}}});
-  await assert.rejects(post(kv,'renew'),/Redis is not configured/,'with Redis set, development uses it');
 });

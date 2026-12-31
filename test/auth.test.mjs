@@ -20,12 +20,12 @@ function setup(row = admin, options = {}) {
     static slidingWindow(count, window) { return { count, window }; }
     constructor(config) { this.config = config; this.attempts = new Map(); limits.push(this); }
     async limit(key) {
-      if (options.failure === this.config.prefix) throw new Error('Redis unavailable');
+      if (options.failure === this.config.prefix) throw new Error('database unavailable');
       if (options.timeout === this.config.prefix) return { success: true, reason: 'timeout' };
       const { count, window } = this.config.limiter;
       const milliseconds = Number(window.split(' ')[0]) * 60_000;
       const attempts = (this.attempts.get(key) ?? []).filter((time) => time > now - milliseconds);
-      // shortcut: exact sliding-window mock; use local Redis when validating SDK window weights.
+      // shortcut: exact sliding-window mock; test/rate-limit.postgres.mjs checks the real window weights.
       const success = attempts.length < count;
       if (success) attempts.push(now);
       this.attempts.set(key, attempts);
@@ -33,7 +33,7 @@ function setup(row = admin, options = {}) {
     }
   }
   const ratelimits = loadTs('../lib/ratelimit.ts', {
-    '@upstash/ratelimit': { Ratelimit }, '@upstash/redis': { Redis: class {} },
+    '@/lib/rate-limit-store': { SlidingWindowRatelimit: Ratelimit },
   });
   let config;
   let reads = 0;
@@ -184,7 +184,7 @@ test('the proxy-appended (last) forwarded address and the missing-IP fallback sh
   }
 });
 
-test('Redis errors and Upstash fail-open timeout responses reject login before DB or bcrypt', async () => {
+test('limiter errors and timeouts reject login before DB or bcrypt', async () => {
   for (const prefix of ['ratelimit:login-ip', 'ratelimit:login-email']) {
     for (const options of [{ failure: prefix }, { timeout: prefix }]) {
       const s = setup(admin, options);

@@ -55,12 +55,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // The guest account has no password. It can sign in only through the demo provider.
         if (isGuestEmail(normalizedEmail)) return null;
         const ip = clientIp(request.headers);
-        // Local development can run without Redis. Every other environment fails closed.
-        const skipLoginLimit = process.env.NODE_ENV === 'development' && !process.env.KV_REST_API_URL;
-        if (!skipLoginLimit) try {
+        // Fails closed: a database error or a timeout refuses the sign-in.
+        try {
           // A blocked IP must not consume other accounts' budgets.
           const ipResult = await loginIpRatelimit.limit(ip);
-          // Upstash returns success=true on timeout; login must fail closed.
+          // A timeout is a refusal too; login must fail closed.
           if (!ipResult.success || ipResult.reason === 'timeout') return null;
           const emailResult = await loginEmailRatelimit.limit(normalizedEmail);
           if (!emailResult.success || emailResult.reason === 'timeout') return null;

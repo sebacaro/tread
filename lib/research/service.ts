@@ -20,7 +20,6 @@ import { SEEDED_PARTICIPANTS, STUDIES, seededParticipant, seededTrackerSession }
 export { ResearchError };
 
 async function limitStudy(id: string) {
-  if (!process.env.KV_REST_API_URL && process.env.NODE_ENV === 'development') return;
   if (!(await researchStudyRatelimit.limit(id)).success) throw new ResearchError('rate_limited', 429);
 }
 

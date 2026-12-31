@@ -21,18 +21,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!body.success) return NextResponse.json({ error: 'invalid_action' }, { status: 400 });
   const { action } = body.data;
   // A plain copy, with invitations off, is the same read as GET: no campaign, no signing, so
-  // no invitation budget and no Redis.
+  // no invitation budget.
   if (action === 'copy' && invitationMode() === 'off') {
     const project = await getProjectById(id);
     if (!project) return NextResponse.json({ error: 'not found' }, { status: 404 });
     return NextResponse.json({ url: `${buildSnippet(project).url}&ref=participante`, campaign: null, reasons: [] }, { headers: { 'Cache-Control': 'no-store' } });
   }
-  // Same rule as the other limits: local development without Redis skips them.
-  if (process.env.KV_REST_API_URL || process.env.NODE_ENV !== 'development') {
-    const userLimit = await invitationUserRatelimit.limit(access.id);
-    const projectLimit = userLimit.success && userLimit.reason !== 'timeout' ? await invitationProjectRatelimit.limit(id) : null;
-    if (!userLimit.success || userLimit.reason === 'timeout' || !projectLimit?.success || projectLimit.reason === 'timeout') return NextResponse.json({ error: 'rate_limited' }, { status: 429, headers: { 'Retry-After': String(Math.max(1, Math.ceil(((projectLimit ?? userLimit).reset - Date.now()) / 1000))) } });
-  }
+  const userLimit = await invitationUserRatelimit.limit(access.id);
+  const projectLimit = userLimit.success && userLimit.reason !== 'timeout' ? await invitationProjectRatelimit.limit(id) : null;
+  if (!userLimit.success || userLimit.reason === 'timeout' || !projectLimit?.success || projectLimit.reason === 'timeout') return NextResponse.json({ error: 'rate_limited' }, { status: 429, headers: { 'Retry-After': String(Math.max(1, Math.ceil(((projectLimit ?? userLimit).reset - Date.now()) / 1000))) } });
   const project = await getProjectById(id);
   if (!project) return NextResponse.json({ error: 'not found' }, { status: 404 });
   try {

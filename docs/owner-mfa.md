@@ -24,7 +24,7 @@ Se configura en **/admin/security** (solo rol Propietario). No añade dependenci
 Códigos aceptados: TOTP de 6 dígitos (SHA-1, 30 s, ventana ±1 paso) o un código de recuperación.
 
 - **Anti-replay:** se guarda `last_used_step`; solo se acepta un paso **mayor** que el último usado, con un `UPDATE` condicional (dos peticiones simultáneas con el mismo código: gana una). Consecuencia: tras iniciar sesión hay que esperar al siguiente paso (≤30 s) para volver a usar la app.
-- **Límites:** Upstash, con el mismo manejo que el ingreso (error de Redis o `reason: 'timeout'` ⇒ se rechaza). Los límites de contraseña no se tocan. El presupuesto por cuenta solo se alcanza con un reto válido, así que quien adivina códigos desde fuera no puede bloquear a la víctima.
+- **Límites:** en Postgres ([ADR 0008](adr/0008-limites-en-postgres.md)), con el mismo manejo que el ingreso (error de la base o `reason: 'timeout'` ⇒ se rechaza). Los límites de contraseña no se tocan. El presupuesto por cuenta solo se alcanza con un reto válido, así que quien adivina códigos desde fuera no puede bloquear a la víctima.
 - **Fallo cerrado:** error de base de datos al decidir si hace falta código ⇒ la contraseña no entra. Error al verificar ⇒ `null`, con un registro sin datos sensibles.
 
 ## Datos

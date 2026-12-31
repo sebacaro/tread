@@ -11,3 +11,4 @@ Registro breve de decisiones del producto. Cada ADR usa el mismo esquema: contex
 | [0005](0005-mcp-solo-lectura.md) | MCP en solo lectura por defecto |
 | [0006](0006-retiro-backend-frontend-legados.md) | La aplicación es el servicio Next.js de este repositorio |
 | [0007](0007-replay-invitaciones-firmadas.md) | Invitaciones firmadas de replay |
+| [0008](0008-limites-en-postgres.md) | Límites de solicitudes en Postgres, sin Redis |

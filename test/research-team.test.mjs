@@ -170,7 +170,7 @@ test('roles, folders and tokens against Postgres', { skip: !adminUrl && 'RESEARC
       '@/lib/ratelimit': { researchRatelimit: limiter, researchApiRatelimit: limiter },
       '@/lib/research/service': service, '@/lib/research/results': results, '@/lib/research/folders': folders, '@/lib/research/read-api': readApi,
     };
-    const http = loadTs('../lib/research/http.ts', stubs, { process: { env: { KV_REST_API_URL: 'x' } } });
+    const http = loadTs('../lib/research/http.ts', stubs, { process: { env: {} } });
     const route = (path) => loadTs(`../app/api/research/${path}/route.ts`, { ...stubs, '@/lib/research/http': http }, globals);
 
     const study = await service.createStudy({ title: 'Encuesta MCP', template: 'survey', createdBy: boss });
@@ -220,7 +220,7 @@ test('roles, folders and tokens against Postgres', { skip: !adminUrl && 'RESEARC
 
   await t.test('a guest token keeps the guest scope and ends with the demo', async () => {
     const demo = loadTs('../lib/demo.ts');
-    const on = { process: { env: { DEMO_MODE: 'true', NEXT_PUBLIC_DEMO_MODE: 'true', KV_REST_API_URL: 'x' } } };
+    const on = { process: { env: { DEMO_MODE: 'true', NEXT_PUBLIC_DEMO_MODE: 'true' } } };
     const guestTokens = loadTs('../lib/api-tokens.ts', shared, { ...globals, ...on });
     const guest = (await rows(`insert into app.admins(id, email, password_hash, role) values ($1, $2, '', 'viewer') returning id`, [demo.DEMO_GUEST_ID, demo.GUEST_EMAIL]))[0].id;
     // A token made before the guest rules existed, or by any other path, is still judged as the guest.

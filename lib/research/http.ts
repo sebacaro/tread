@@ -45,8 +45,6 @@ export async function limitPublic(request: Pick<Request, 'headers'>, limiter = r
 }
 
 async function limitKey(key: string, limiter: typeof researchRatelimit) {
-  // Local development has no Upstash; every deployed environment enforces the limit.
-  if (!process.env.KV_REST_API_URL && process.env.NODE_ENV === 'development') return;
   const { success } = await limiter.limit(key);
   if (!success) throw new ResearchError('rate_limited', 429);
 }

@@ -14,7 +14,7 @@ class ResearchError extends Error {
   constructor(message, status, details) { super(message); this.status = status; this.details = details; }
 }
 
-function setup({ user = { id: ID, role: 'editor' }, allowed = true, env = { KV_REST_API_URL: 'x' } } = {}) {
+function setup({ user = { id: ID, role: 'editor' }, allowed = true, env = {} } = {}) {
   const calls = [];
   const limited = [];
   const record = (name, result) => async (...args) => { calls.push([name, ...args]); return result; };
@@ -106,8 +106,8 @@ test('public routes are rate limited per client IP', async () => {
   assert.equal(calls.length, 0);
 });
 
-test('rate limit is skipped only in local development without Upstash', async () => {
-  for (const [env, status] of [[{ NODE_ENV: 'development' }, 200], [{ NODE_ENV: 'production' }, 429], [{}, 429]]) {
+test('the rate limit applies in every environment, local development included', async () => {
+  for (const [env, status] of [[{ NODE_ENV: 'development' }, 429], [{ NODE_ENV: 'production' }, 429], [{}, 429]]) {
     const { route } = setup({ allowed: false, env });
     const response = await route('public/studies/[slug]').GET(new Request('https://app.test/x'), context({ slug: SLUG }));
     assert.equal(response.status, status);

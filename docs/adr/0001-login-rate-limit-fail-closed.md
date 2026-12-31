@@ -2,6 +2,7 @@
 
 - Estado: aceptado
 - Fuente: decisión de producto
+- Actualización: desde el [ADR 0008](0008-limites-en-postgres.md) los contadores viven en Postgres, no en Upstash. Límites, ventanas, orden y fallo cerrado no cambian.
 
 ## Contexto
 
